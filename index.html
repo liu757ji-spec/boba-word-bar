@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🧋 Boba Word Bar</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#3d2c1e;
+ background:linear-gradient(160deg,#fff3e0,#ffe0ec 55%,#e3f2fd);min-height:100dvh;overflow-x:hidden}
+#app{max-width:520px;margin:0 auto;padding:10px 12px 18px;display:flex;flex-direction:column;align-items:center;gap:8px}
+h1{margin:4px 0 0;font-size:clamp(26px,7vw,38px);letter-spacing:.5px;text-shadow:0 2px 0 #fff}
+.sub{opacity:.75;font-size:14px;text-align:center}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.pill{background:#ffffffcc;border:2px solid #f2c48d;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:10px 18px;cursor:pointer;
+ background:linear-gradient(180deg,#ffb74d,#fb8c00);color:#fff;box-shadow:0 4px 0 #c66900;transition:transform .06s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #c66900}
+button.ghost{background:#fff;color:#8d5a2b;box-shadow:0 4px 0 #e0c39a;border:2px solid #f2c48d}
+button:disabled{opacity:.5;cursor:default}
+#ticket{background:#fffdf7;border:2px dashed #d9a05b;border-radius:14px;padding:8px 16px;text-align:center;
+ font-weight:700;box-shadow:0 6px 18px #0001;min-width:min(92vw,380px)}
+#ticket .no{font-size:12px;opacity:.6;letter-spacing:2px}
+#board{display:grid;grid-template-rows:repeat(7,1fr);gap:6px;margin:2px 0}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tile{width:min(14.5vw,58px);height:min(14.5vw,58px);border:3px solid #e5cfa8;border-radius:12px;background:#ffffffb8;
+ display:flex;align-items:center;justify-content:center;font-size:min(7.5vw,30px);font-weight:900;text-transform:uppercase}
+.tile.filled{border-color:#b07a3f;animation:pop .12s}
+.tile.g{background:#43a047;border-color:#2e7d32;color:#fff}
+.tile.y{background:#f9a825;border-color:#c17900;color:#fff}
+.tile.x{background:#a1887f;border-color:#795548;color:#fff}
+.tile.flip{animation:flip .45s both}
+.row.shake{animation:shake .4s}
+.row.win .tile{animation:bounce .6s both}
+@keyframes pop{50%{transform:scale(1.14)}}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes bounce{30%{transform:translateY(-14px)}60%{transform:translateY(2px)}}
+#kb{display:flex;flex-direction:column;gap:6px;width:min(96vw,480px)}
+.krow{display:flex;gap:5px;justify-content:center}
+.key{flex:1;max-width:44px;height:52px;border-radius:10px;background:#fff;border:2px solid #e5cfa8;
+ font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+.key.wide{max-width:68px;font-size:13px;background:#ffe0b2}
+.key.g{background:#43a047;color:#fff;border-color:#2e7d32}
+.key.y{background:#f9a825;color:#fff;border-color:#c17900}
+.key.x{background:#bcaaa4;color:#fff;border-color:#8d6e63}
+#msg{min-height:22px;font-weight:800;text-align:center}
+.panel{background:#ffffffd9;border:2px solid #f2c48d;border-radius:16px;padding:12px 16px;width:min(94vw,460px)}
+.panel h3{margin:2px 0 8px}
+.shoprow,.achrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f3e2c7}
+.shoprow:last-child,.achrow:last-child{border-bottom:0}
+.small{font-size:13px;opacity:.8}
+.hidden{display:none!important}
+#toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:#3d2c1e;color:#fff;
+ padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50}
+#toast.on{opacity:1}
+#adOverlay{position:fixed;inset:0;background:#000c;color:#fff;display:flex;flex-direction:column;gap:10px;
+ align-items:center;justify-content:center;z-index:60;font-size:20px;font-weight:800;text-align:center;padding:20px}
+.confetti{position:fixed;top:-10px;font-size:22px;z-index:55;pointer-events:none;animation:fall 2.2s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
+@media(min-width:900px){.tile{width:60px;height:60px;font-size:30px}.key{height:56px}}
+</style></head><body>
+<div id="app">
+ <h1>🧋 Boba Word Bar</h1>
+ <div class="sub">Guess the secret 5-letter drink word in 6 tries.<br>🟩 right spot · 🟨 in the word · 🟫 not in it</div>
+ <div class="bar">
+  <span class="pill">🪙 <span id="coins">0</span></span>
+  <span class="pill">🔥 streak <span id="streak">0</span></span>
+  <span class="pill">📅 <span id="modeLabel">Daily</span></span>
+  <button class="ghost" id="muteBtn">🔊</button>
+ </div>
+ <div id="ticket"><div class="no" id="ticketNo">ORDER #—</div><div id="ticketText">☕ Today's special is brewing…</div></div>
+ <div id="board"></div>
+ <div id="msg"></div>
+ <div id="kb"></div>
+ <div class="bar">
+  <button id="dailyBtn">📅 Daily Special</button>
+  <button id="practiceBtn" class="ghost">♾️ Practice</button>
+ </div>
+ <div class="bar">
+  <button id="hintBtn" class="ghost">💡 Hint (🎬 free)</button>
+  <button id="extraBtn" class="ghost hidden">➕ Extra guess (🎬 free)</button>
+  <button id="shareBtn" class="ghost hidden">📋 Share result</button>
+ </div>
+ <div class="panel"><h3>📊 Your café stats</h3><div id="stats" class="small"></div>
+  <div id="dist" class="small"></div></div>
+ <div class="panel"><h3>🛍️ Café shop</h3><div id="shop"></div></div>
+ <div class="panel"><h3>🏆 Achievements</h3><div id="ach"></div></div>
+ <div class="small">A new Daily Special every day — come back to keep your 🔥 streak!</div>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* Boba Word Bar — original Ji Builds word game. Generic 5-letter guessing
+   mechanics, original boba-café framing/art/text. Answer list: ~780 common
+   English words curated in-house (not copied from any existing game).
+   Guess validation is LENIENT by design: any 5 letters is accepted, so
+   players are never blocked by dictionary gaps; feedback is exact. */
+const ANSWERS="about above acorn actor acute admit adopt adult after again agent agree ahead alarm album alert alien align alike alive alley allow alloy alone aloud alpha altar alter amaze amber amble amend ample amuse angel angle angry ankle annex annoy anvil apart apple apply apron arena argue arise armor aroma array arrow arson ashen aside aspen asset atlas atoll attic audio audit aunty avail avert avoid awake award aware awful axiom azure bacon badge badly bagel baggy baker balmy banal banjo barge baron basic basil basin basis batch baton batty bayou beach beady beaky beamy beard beast beech beefy beery befit began beget begin begun beige being belch belie belle belly below bench bendy beret berry berth beset bevel bezel bible bicep biddy bidet bigot bilge billy binge bingo biome biped birch birth bison bitty black blade blame bland blank blare blast blaze bleak bleat bleed bleep blend bless blimp blind blink bliss blitz bloat block bloke blond blood bloom blown blues bluff blunt blurt blush board boast bobby boggy bogus bongo bonus booby boost booth boots booze borax bored borne bosom botch bough boule bound bowel bower boxer brace braid brain brake brand brash brass brave bravo brawl brawn bread break breed briar bribe brick bride brief brine bring brink briny brisk broad broil broke brood brook broom broth brown brush brute budge bugle build bully bunch bunny burly burst buxom buyer buzzy bylaw cabin cable cacao cache cacti caddy cadet cagey cairn calif calix calla camel cameo canal candy canny canoe canon caper caput carat cargo carol carom carry carve caste catch cater catty caulk cause cavil cease cedar cello cense chain chair chalk champ chant chaos chard charm chart chase chasm cheap cheat check cheek cheer chess chest chewy chick chide chief child chill chime chimp china chine chink chirp chive chock choir choke chomp chord chore chose chuck chuff chunk churn chute cider cigar cinch circa civic civil clack claim clamp clank clash clasp class clean clear cleat cleft clerk click cliff climb clime cling clink cloak clock clone close cloth cloud clout clove clown cluck clump clung clunk coach coast cobra cocoa codex colic colon color combo comet comfy comic comma conch condo coney conga conic copra coral corer corgi corny coset cotta couch cough could count coupe court coven cover covet covey cower coyly cozen crack craft cramp crane crank crash crass crate crave crawl craze creak cream credo creed creek creep creme crepe crept cress crest crick cried crier crime crimp crisp croak crock croft crone crony crook croon cross croup crowd crown crude cruel crumb crump crush crust crypt cubby cubic cuddy culpa cumin cupel cupid cuppa curer curio curly curry curse curve curvy cushy cutey cutie cutin cutis cutup cuvee cyber cycle cyder cylix daily dance denim disco donut doubt dream dress drill drive drone dwarf eager eagle early earth easel eaten eater ebony eclat edema edict edify educe eerie egret eider eight eject elbow elder elect elegy elite elope elude elute elven elves email embed ember emcee emeer emend emers emery emmer emmet emote empty enact enate endow endue enemy enjoy ennui enoki ensky ensue enter fable facet faded fader fades faery fagot faint fairy faith false fancy fatal fatty fault fauna favor favus feast fecal feces fecit feign feint femur fence fenny feoff feral feria ferny ferry fesse fetal fetch fetid fetor fetus fever fewer fiber fibre fichu ficus field fiend fiery fifth fifty figgy fight filar filch filet filly filmy filth final finca finch finds fined finer fines flood floor flour fresh frost gains gaits gecko glass globe glove goose gorge grape green grime guava habit hacky haemo happy hazel heavy heels hiker hippo honey horse hotel house hydra indie ivory jewel judge kayak knife koala laugh learn lemon lever light lindy linen llama loose maize mango marsh mason match melon metal miner motel motor mouse movie music night noise nurse oasis ocean olive onion opera otter panda pants paper party pasta patio peach pearl pecan phone photo pilot pizza plain plate porch proud purse queen quest quick radio ramen rapid raven ready rhino river robin robot rough rumba salad salon salsa salty samba satin sauna scarf screw shaky shark sharp sheep shelf shirt shoes shore short shout skier skirt skunk slate sleep sleet slide smell smile smoke snail snake socks speak spice spicy spoon squid stair stale steak steel stone stool store storm story sugar sushi swamp sweet swift swing syrup table taiga tango taste teach think throw thyme tiger tight tired toast today topaz touch train truck trust twist valve villa waltz watch whale wheat wheel white witch write xenon yacht young zebra".split(" ");
+const SAVE_KEY="boba-word-bar-save";
+function freshSave(){return{coins:0,muted:false,streak:0,bestStreak:0,lastDailyWin:"",
+ lastDailyPlayed:"",daily:{date:"",guesses:[],done:false,won:false,extra:false},
+ played:0,wins:0,dist:[0,0,0,0,0,0,0],ach:{},shop:{hint:0,coin:0,decor:0},
+ signin:{last:"",count:0},practiceWins:0};}
+let SAVE=freshSave();
+function loadSaveRaw(r){try{if(!r)return false;const raw=JSON.parse(r);
+ SAVE=Object.assign(freshSave(),raw);
+ SAVE.daily=Object.assign(freshSave().daily,raw.daily||{});
+ SAVE.shop=Object.assign(freshSave().shop,raw.shop||{});
+ SAVE.signin=Object.assign(freshSave().signin,raw.signin||{});
+ if(!Array.isArray(SAVE.dist)||SAVE.dist.length<7)SAVE.dist=[0,0,0,0,0,0,0];
+ if(!SAVE.ach||typeof SAVE.ach!=="object")SAVE.ach={};
+ return true;}catch(e){return false;}}
+try{loadSaveRaw(localStorage.getItem(SAVE_KEY));}catch(e){}
+function save(){const raw=JSON.stringify(SAVE);
+ try{localStorage.setItem(SAVE_KEY,raw);}catch(e){}
+ if(CG.ready&&CG.sdk&&CG.sdk.data){try{CG.sdk.data.setItem(SAVE_KEY,raw);}catch(e){}}}
+
+/* ---------- CrazyGames SDK (conditional, inert elsewhere) ---------- */
+const CG={enabled:false,ready:false,sdk:null,playing:false,lastMidgame:0,loadingDone:false,
+ wanted:(()=>{try{const h=location.hostname||"";
+  return h.includes("crazygames")||new URLSearchParams(location.search).get("sdk")==="crazygames";
+ }catch(e){return false;}})()};
+function cgCall(fn){if(!CG.ready||!CG.sdk)return;try{fn(CG.sdk);}catch(e){}}
+function cgGameplayStart(){if(CG.playing)return;CG.playing=true;
+ cgCall(s=>s.game&&s.game.gameplayStart&&s.game.gameplayStart());}
+function cgGameplayStop(){if(!CG.playing)return;CG.playing=false;
+ cgCall(s=>s.game&&s.game.gameplayStop&&s.game.gameplayStop());}
+function cgHappy(){cgCall(s=>s.game&&s.game.happytime&&s.game.happytime());}
+function cgInit(){if(!CG.wanted)return;
+ const boot=()=>{try{const sdk=window.CrazyGames&&window.CrazyGames.SDK;
+  if(!sdk||typeof sdk.init!=="function")return;
+  CG.sdk=sdk;CG.enabled=true;
+  try{sdk.game&&sdk.game.loadingStart&&sdk.game.loadingStart();}catch(e){}
+  Promise.resolve(sdk.init()).then(()=>{
+   try{if(sdk.environment==="disabled"){CG.enabled=false;CG.sdk=null;return;}}catch(e){}
+   CG.ready=true;cgDataSyncIn();
+   if(!CG.loadingDone){CG.loadingDone=true;
+    cgCall(s=>s.game&&s.game.loadingStop&&s.game.loadingStop());}
+   if(game&&!game.done)cgGameplayStart();
+  }).catch(()=>{CG.enabled=false;CG.sdk=null;CG.ready=false;});
+ }catch(e){CG.enabled=false;CG.sdk=null;}};
+ if(window.CrazyGames&&window.CrazyGames.SDK){boot();return;}
+ try{const sc=document.createElement("script");
+  sc.src="https://sdk.crazygames.com/crazygames-sdk-v3.js";
+  sc.onload=boot;sc.onerror=()=>{CG.enabled=false;};
+  document.head.appendChild(sc);}catch(e){}}
+function cgDataSyncIn(){if(!CG.ready||!CG.sdk||!CG.sdk.data)return;
+ try{const r=CG.sdk.data.getItem(SAVE_KEY);
+  if(r){loadSaveRaw(r);startDaily(true);}
+  else CG.sdk.data.setItem(SAVE_KEY,JSON.stringify(SAVE));
+ }catch(e){}}
+
+/* ---------- audio: loud synth, master+compressor (sibling pattern) ---------- */
+let AC=null,master=null,noiseBuf=null,bgmTimer=null,bgmStep=0,bgmNext=0;
+function audio(){try{
+ if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
+  const comp=AC.createDynamicsCompressor();comp.connect(AC.destination);
+  master=AC.createGain();master.gain.value=SAVE.muted?0:0.9;master.connect(comp);
+  noiseBuf=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate);
+  const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+ if(AC.state==="suspended")AC.resume();}catch(e){}}
+function tone(f0,f1,dur,type,vol,when){if(!AC||SAVE.muted)return;try{
+ const t=AC.currentTime+(when||0),o=AC.createOscillator(),g=AC.createGain();
+ o.type=type||"sine";o.frequency.setValueAtTime(f0,t);
+ o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+ g.gain.setValueAtTime(vol||0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ o.connect(g).connect(master);o.start(t);o.stop(t+dur+0.03);}catch(e){}}
+function noiseS(dur,vol,freq){if(!AC||SAVE.muted)return;try{
+ const t=AC.currentTime,s=AC.createBufferSource();s.buffer=noiseBuf;
+ const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=freq||900;
+ const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+dur+0.03);}catch(e){}}
+const sKey=()=>tone(620,840,0.05,"square",0.06);
+const sDel=()=>tone(420,300,0.06,"square",0.06);
+const sBad=()=>{tone(196,147,0.18,"sawtooth",0.12);};
+const sFlip=i=>tone(440*Math.pow(1.09,i),660*Math.pow(1.09,i),0.12,"triangle",0.14,i*0.09);
+const sWin=()=>{[523,659,784,1046,1318,1568].forEach((f,i)=>tone(f,f,0.24,"triangle",0.20,i*0.09));noiseS(0.5,0.14,1400);};
+const sLose=()=>[392,330,262,196].forEach((f,i)=>tone(f,f*0.94,0.3,"sawtooth",0.11,i*0.16));
+const sCoin=()=>{tone(988,1319,0.09,"square",0.10);tone(1319,1568,0.12,"square",0.10,0.07);};
+const sClick=()=>tone(700,900,0.06,"square",0.07);
+const BASS=[131,0,196,0,147,0,220,0,131,0,196,0,175,0,196,0];
+const ARP=[523,659,784,1046,784,659,587,784,523,659,784,1046,880,784,659,587];
+function bgmTick(){if(!AC)return;const spb=60/96/2;
+ while(bgmNext<AC.currentTime+0.25){const w=Math.max(0,bgmNext-AC.currentTime),s=bgmStep%16;
+  if(BASS[s])tone(BASS[s],BASS[s],spb*0.95,"triangle",0.10,w);
+  tone(ARP[s],ARP[s],spb*0.9,"sine",0.035,w);
+  bgmNext+=spb;bgmStep++;}}
+function bgmStart(){audio();if(!AC||bgmTimer)return;bgmNext=AC.currentTime+0.06;bgmStep=0;
+ bgmTimer=setInterval(bgmTick,90);bgmTick();}
+function bgmStop(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}}
+
+/* ---------- core logic ---------- */
+function todayStr(d){d=d||new Date();return d.getFullYear()+"-"+
+ String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);
+ h=Math.imul(h,16777619);}return h>>>0;}
+function dailyWord(dateStr){return ANSWERS[hashStr("boba-daily-"+dateStr)%ANSWERS.length];}
+function practiceWord(rng){return ANSWERS[Math.floor((rng||Math.random)()*ANSWERS.length)];}
+/* feedback: g=right spot, y=in word, x=absent. Duplicate-safe two-pass. */
+function feedback(guess,answer){const res=["x","x","x","x","x"],pool={};
+ for(let i=0;i<5;i++){if(guess[i]===answer[i])res[i]="g";
+  else pool[answer[i]]=(pool[answer[i]]||0)+1;}
+ for(let i=0;i<5;i++){if(res[i]==="g")continue;
+  if(pool[guess[i]]>0){res[i]="y";pool[guess[i]]--;}}
+ return res;}
+let game=null; /* {mode,answer,guesses:[],cur:"",done,won,extraUsed,maxRows} */
+function newGame(mode,answer){game={mode:mode,answer:answer,guesses:[],cur:"",
+ done:false,won:false,extraUsed:false,maxRows:6};return game;}
+function startDaily(restore){const t=todayStr();
+ if(SAVE.daily.date!==t){SAVE.daily={date:t,guesses:[],done:false,won:false,extra:false};save();}
+ newGame("daily",dailyWord(t));
+ game.guesses=SAVE.daily.guesses.slice();
+ game.done=SAVE.daily.done;game.won=SAVE.daily.won;
+ game.extraUsed=!!SAVE.daily.extra;game.maxRows=6+(game.extraUsed?1:0);
+ renderAll();
+ if(!game.done)cgGameplayStart(); else cgGameplayStop();}
+function startPractice(){newGame("practice",practiceWord());renderAll();cgGameplayStart();}
+function persistDaily(){if(game.mode!=="daily")return;
+ SAVE.daily={date:todayStr(),guesses:game.guesses.slice(),done:game.done,
+  won:game.won,extra:game.extraUsed};save();}
+function submitGuess(word){
+ word=(word||game.cur).toLowerCase();
+ if(game.done)return{ok:false,why:"done"};
+ if(!/^[a-z]{5}$/.test(word))return{ok:false,why:"length"};
+ const fb=feedback(word,game.answer);
+ game.guesses.push(word);game.cur="";
+ const won=word===game.answer;
+ if(won||game.guesses.length>=game.maxRows)finishGame(won);
+ persistDaily();renderAll(fb);
+ return{ok:true,fb:fb,won:won,done:game.done};}
+function finishGame(won){game.done=true;game.won=won;cgGameplayStop();
+ const n=game.guesses.length;
+ SAVE.played++;if(won){SAVE.wins++;SAVE.dist[Math.min(n,7)-1]++;}
+ const coinMul=1+0.25*(SAVE.shop.coin||0);
+ let coins=won?Math.round((70-n*8)*coinMul):8;
+ if(game.mode==="daily"){
+  if(won){const t=todayStr(),y=todayStr(new Date(Date.now()-864e5));
+   SAVE.streak=(SAVE.lastDailyWin===y)?SAVE.streak+1:1;
+   SAVE.lastDailyWin=t;SAVE.bestStreak=Math.max(SAVE.bestStreak,SAVE.streak);
+   coins+=Math.min(SAVE.streak,10)*5;}
+  else if(SAVE.lastDailyWin!==todayStr(new Date(Date.now()-864e5))&&
+          SAVE.lastDailyWin!==todayStr())SAVE.streak=0;
+ } else if(won)SAVE.practiceWins++;
+ SAVE.coins+=coins;game.earned=coins;save();
+ if(won){sWin();sCoin();cgHappy();confetti();}else sLose();
+ checkAch();}
+function hintLetter(){ /* reveal one unknown correct-position letter */
+ const known=new Set();
+ for(const g of game.guesses){const fb=feedback(g,game.answer);
+  fb.forEach((c,i)=>{if(c==="g")known.add(i);});}
+ const unknown=[0,1,2,3,4].filter(i=>!known.has(i));
+ if(!unknown.length)return null;
+ const i=unknown[Math.floor(Math.random()*unknown.length)];
+ return{pos:i,letter:game.answer[i]};}
+
+/* ---------- rewarded ads (opt-in only) ---------- */
+function adMute(on){try{if(master)master.gain.value=on?0:(SAVE.muted?0:0.9);}catch(e){}}
+let adBusy=false;
+function showRewardedAd(kind,grant){
+ if(adBusy)return;adBusy=true;cgGameplayStop();
+ const done=ok=>{adBusy=false;adMute(false);
+  const ov=$("adOverlay");if(ov)ov.remove();
+  if(ok&&grant)grant();
+  if(game&&!game.done)cgGameplayStart();};
+ if(CG.ready&&CG.sdk&&CG.sdk.ad&&CG.sdk.ad.requestAd){
+  try{CG.sdk.ad.requestAd("rewarded",{
+   adStarted:()=>adMute(true),
+   adFinished:()=>done(true),
+   adError:()=>done(false)});return;}
+  catch(e){done(false);return;}}
+ /* placeholder outside CrazyGames: 3s overlay, then grant */
+ const ov=document.createElement("div");ov.id="adOverlay";
+ ov.innerHTML="<div>🎬 Rewarded ad</div><div class='small' style='color:#ddd'>"+
+  kind+" — thanks for supporting the café!</div><div id='adCount'>3</div>";
+ document.body.appendChild(ov);adMute(true);
+ let c=3;const iv=setInterval(()=>{c--;const el=$("adCount");
+  if(el)el.textContent=c;if(c<=0){clearInterval(iv);done(true);}},1000);}
+function maybeMidgameAd(next){ /* settlement/menu transitions only, SDK only */
+ if(!(CG.ready&&CG.sdk&&CG.sdk.ad&&CG.sdk.ad.requestAd)){next();return;}
+ const now=Date.now();if(now-CG.lastMidgame<180000){next();return;}
+ CG.lastMidgame=now;cgGameplayStop();let called=false;
+ const go=()=>{if(called)return;called=true;adMute(false);next();};
+ try{CG.sdk.ad.requestAd("midgame",{adStarted:()=>adMute(true),
+  adFinished:go,adError:go});}catch(e){go();}}
+
+/* ---------- meta: shop / achievements / sign-in ---------- */
+const SHOP=[
+ {id:"hint",icon:"💡",name:"Hint Stock",desc:"+1 free hint each day / level",base:60,max:5},
+ {id:"coin",icon:"🪙",name:"Generous Tips",desc:"+25% coins from wins / level",base:80,max:5},
+ {id:"decor",icon:"🏮",name:"Café Decor",desc:"cozier bar, +10 coins/day / level",base:50,max:5}];
+const shopCost=m=>Math.round(m.base*Math.pow(2,SAVE.shop[m.id]||0));
+const ACH=[
+ {id:"first",name:"First Sip",desc:"Win any game",test:()=>SAVE.wins>=1},
+ {id:"daily1",name:"Daily Special",desc:"Win a Daily",test:()=>SAVE.bestStreak>=1},
+ {id:"streak3",name:"Regular",desc:"3-day daily streak",test:()=>SAVE.bestStreak>=3},
+ {id:"streak7",name:"VIP Customer",desc:"7-day daily streak",test:()=>SAVE.bestStreak>=7},
+ {id:"wins10",name:"Word Barista",desc:"Win 10 games",test:()=>SAVE.wins>=10},
+ {id:"wins50",name:"Grand Master Brewer",desc:"Win 50 games",test:()=>SAVE.wins>=50},
+ {id:"genius",name:"One-Shot Wonder",desc:"Win in 1 guess",test:()=>SAVE.dist[0]>=1},
+ {id:"sharp",name:"Sharp Palate",desc:"Win in 2 guesses",test:()=>SAVE.dist[1]>=1},
+ {id:"played25",name:"Café Fixture",desc:"Play 25 games",test:()=>SAVE.played>=25},
+ {id:"rich",name:"Tip Jar Hero",desc:"Hold 500 coins",test:()=>SAVE.coins>=500}];
+function checkAch(){for(const a of ACH){if(!SAVE.ach[a.id]&&a.test()){
+ SAVE.ach[a.id]=1;SAVE.coins+=50;toast("🏆 "+a.name+"  +50 🪙");sCoin();save();}}}
+function dailySignin(){const t=todayStr();
+ if(SAVE.signin.last===t)return 0;
+ const y=todayStr(new Date(Date.now()-864e5));
+ SAVE.signin.count=(SAVE.signin.last===y)?SAVE.signin.count+1:1;
+ SAVE.signin.last=t;
+ const reward=20+Math.min(SAVE.signin.count,7)*10+(SAVE.shop.decor||0)*10;
+ SAVE.coins+=reward;save();return reward;}
+
+/* ---------- UI ---------- */
+let toastT=null;
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("on");
+ clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),2600);}
+function confetti(){const icons=["🧋","🫧","🍓","🍵","✨","🪙"];
+ for(let i=0;i<26;i++){const s=document.createElement("div");s.className="confetti";
+  s.textContent=icons[i%icons.length];
+  s.style.left=(Math.random()*96)+"vw";
+  s.style.animationDelay=(Math.random()*0.5)+"s";
+  document.body.appendChild(s);setTimeout(()=>s.remove(),3200);}}
+const KB_ROWS=["qwertyuiop","asdfghjkl","zxcvbnm"];
+function buildBoard(){const b=$("board");b.innerHTML="";
+ for(let r=0;r<7;r++){const row=document.createElement("div");row.className="row";
+  row.id="row"+r;
+  for(let c=0;c<5;c++){const t=document.createElement("div");t.className="tile";
+   t.id="t"+r+"_"+c;row.appendChild(t);}
+  b.appendChild(row);}}
+function buildKb(){const kb=$("kb");kb.innerHTML="";
+ KB_ROWS.forEach((letters,ri)=>{const row=document.createElement("div");
+  row.className="krow";
+  if(ri===2){const e=document.createElement("div");e.className="key wide";
+   e.textContent="ENTER";e.onclick=()=>pressKey("Enter");row.appendChild(e);}
+  for(const ch of letters){const k=document.createElement("div");k.className="key";
+   k.id="key_"+ch;k.textContent=ch.toUpperCase();
+   k.onclick=()=>pressKey(ch);row.appendChild(k);}
+  if(ri===2){const d=document.createElement("div");d.className="key wide";
+   d.textContent="⌫";d.onclick=()=>pressKey("Backspace");row.appendChild(d);}
+  kb.appendChild(row);});}
+function keyStates(){const st={};
+ for(const g of game.guesses){const fb=feedback(g,game.answer);
+  fb.forEach((c,i)=>{const ch=g[i],cur=st[ch];
+   if(c==="g"||(c==="y"&&cur!=="g")||(c==="x"&&!cur))st[ch]=c;});}
+ return st;}
+function renderAll(lastFb){
+ $("coins").textContent=SAVE.coins;
+ $("streak").textContent=SAVE.streak;
+ $("modeLabel").textContent=game.mode==="daily"?"Daily "+todayStr():"Practice";
+ $("ticketNo").textContent=game.mode==="daily"?
+  "ORDER #"+(hashStr(todayStr())%9000+1000)+" · DAILY SPECIAL":"ORDER · PRACTICE";
+ $("ticketText").textContent=game.done?
+  (game.won?"🎉 Order served! The word was "+game.answer.toUpperCase():
+            "😢 Out of tries — it was "+game.answer.toUpperCase()):
+  "☕ A customer ordered a secret 5-letter word…";
+ for(let r=0;r<7;r++){const row=$("row"+r);if(!row)continue;
+  row.style.display=r<game.maxRows?"grid":"none";
+  row.classList.toggle("win",game.won&&r===game.guesses.length-1);
+  for(let c=0;c<5;c++){const t=$("t"+r+"_"+c);t.className="tile";t.textContent="";
+   if(r<game.guesses.length){const g=game.guesses[r];
+    t.textContent=g[c].toUpperCase();
+    t.classList.add(feedback(g,game.answer)[c]);
+    if(lastFb&&r===game.guesses.length-1){
+     t.classList.add("flip");t.style.animationDelay=(c*0.09)+"s";sFlip(c);}}
+   else if(r===game.guesses.length&&!game.done&&c<game.cur.length){
+    t.textContent=game.cur[c].toUpperCase();t.classList.add("filled");}}}
+ const st=keyStates();
+ for(const ch of "abcdefghijklmnopqrstuvwxyz"){const k=$("key_"+ch);
+  if(k)k.className="key"+(st[ch]?" "+st[ch]:"");}
+ $("msg").textContent=game.done?
+  (game.won?"🎉 +"+(game.earned||0)+" 🪙 — come back tomorrow for a new Daily!":
+            "The word was "+game.answer.toUpperCase()+" · +"+(game.earned||0)+" 🪙"):"";
+ $("extraBtn").classList.toggle("hidden",
+  !(game.done&&!game.won&&!game.extraUsed));
+ $("shareBtn").classList.toggle("hidden",!game.done);
+ $("hintBtn").classList.toggle("hidden",game.done);
+ renderStats();renderShop();renderAch();}
+function renderStats(){const pct=SAVE.played?Math.round(SAVE.wins/SAVE.played*100):0;
+ $("stats").innerHTML="Played <b>"+SAVE.played+"</b> · Wins <b>"+SAVE.wins+
+  "</b> ("+pct+"%) · 🔥 streak <b>"+SAVE.streak+"</b> · best <b>"+
+  SAVE.bestStreak+"</b> · practice wins <b>"+SAVE.practiceWins+"</b>";
+ $("dist").innerHTML="Win in: "+SAVE.dist.slice(0,6).map((v,i)=>
+  (i+1)+"×<b>"+v+"</b>").join(" · ")+(SAVE.dist[6]?" · 7×<b>"+SAVE.dist[6]+"</b>":"");}
+function renderShop(){$("shop").innerHTML=SHOP.map(m=>{
+ const lv=SAVE.shop[m.id]||0,maxed=lv>=m.max;
+ return "<div class='shoprow'><span>"+m.icon+" <b>"+m.name+"</b> Lv"+lv+
+  "<br><span class='small'>"+m.desc+"</span></span>"+
+  "<button class='ghost' data-shop='"+m.id+"' "+(maxed?"disabled":"")+">"+
+  (maxed?"MAX":"🪙 "+shopCost(m))+"</button></div>";}).join("");
+ document.querySelectorAll("[data-shop]").forEach(b=>b.onclick=()=>{
+  const m=SHOP.find(x=>x.id===b.dataset.shop),cost=shopCost(m);
+  if(SAVE.coins<cost){toast("Not enough coins 🪙");sBad();return;}
+  SAVE.coins-=cost;SAVE.shop[m.id]++;save();sCoin();
+  toast(m.icon+" "+m.name+" Lv"+SAVE.shop[m.id]);renderAll();});}
+function renderAch(){$("ach").innerHTML=ACH.map(a=>
+ "<div class='achrow'><span>"+(SAVE.ach[a.id]?"🏆":"🔒")+" <b>"+a.name+
+ "</b></span><span class='small'>"+a.desc+"</span></div>").join("");}
+function pressKey(k){audio();bgmStart();
+ if(game.done)return;
+ if(k==="Enter"){if(game.cur.length<5){sBad();
+   const row=$("row"+game.guesses.length);
+   if(row){row.classList.remove("shake");void row.offsetWidth;
+    row.classList.add("shake");}
+   toast("Need 5 letters!");return;}
+  submitGuess();return;}
+ if(k==="Backspace"){game.cur=game.cur.slice(0,-1);sDel();renderAll();return;}
+ if(/^[a-zA-Z]$/.test(k)&&game.cur.length<5){
+  game.cur+=k.toLowerCase();sKey();renderAll();}}
+document.addEventListener("keydown",e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==="Enter"||e.key==="Backspace"||/^[a-zA-Z]$/.test(e.key)){
+  pressKey(e.key);}});
+document.addEventListener("pointerdown",()=>{audio();bgmStart();},{once:true});
+$("dailyBtn").onclick=()=>{sClick();maybeMidgameAd(()=>startDaily());};
+$("practiceBtn").onclick=()=>{sClick();maybeMidgameAd(()=>startPractice());};
+$("muteBtn").onclick=()=>{SAVE.muted=!SAVE.muted;save();
+ $("muteBtn").textContent=SAVE.muted?"🔇":"🔊";
+ if(master)master.gain.value=SAVE.muted?0:0.9;};
+$("hintBtn").onclick=()=>{if(game.done)return;
+ const free=(SAVE.shop.hint||0)>0&&!game.hintUsedToday;
+ const give=()=>{const h=hintLetter();
+  if(h)toast("💡 Letter "+(h.pos+1)+" is "+h.letter.toUpperCase());
+  else toast("💡 You already know every spot!");sCoin();};
+ if(free){game.hintUsedToday=true;give();}
+ else showRewardedAd("Hint",give);};
+$("extraBtn").onclick=()=>{showRewardedAd("Extra guess",()=>{
+ game.extraUsed=true;game.maxRows=7;game.done=false;
+ persistDaily();renderAll();toast("➕ One more guess!");cgGameplayStart();});};
+$("shareBtn").onclick=()=>{const grid=game.guesses.map(g=>
+  feedback(g,game.answer).map(c=>c==="g"?"🟩":c==="y"?"🟨":"🟫").join("")).join("\n");
+ const head="🧋 Boba Word Bar "+(game.mode==="daily"?todayStr():"Practice")+
+  " "+(game.won?game.guesses.length:"X")+"/"+game.maxRows;
+ const text=head+"\n"+grid;
+ const done=()=>toast("📋 Result copied — share it!");
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(text).then(done).catch(()=>toast(text));
+ else toast(text);};
+/* init */
+buildBoard();buildKb();
+$("muteBtn").textContent=SAVE.muted?"🔇":"🔊";
+const signinReward=dailySignin();
+startDaily();
+if(signinReward>0)setTimeout(()=>toast("📅 Daily sign-in +"+signinReward+" 🪙"),600);
+cgInit();
+/* test hooks */
+window.__game={ANSWERS,feedback,dailyWord,practiceWord,hashStr,todayStr,
+ submitGuess,startDaily,startPractice,newGame,hintLetter,showRewardedAd,
+ maybeMidgameAd,finishGame,dailySignin,checkAch,
+ get game(){return game;},get SAVE(){return SAVE;},
+ setAnswer:w=>{game.answer=w;}};
+
+</script>
+</body></html>
