@@ -57,6 +57,20 @@ button:disabled{opacity:.5;cursor:default}
 .confetti{position:fixed;top:-10px;font-size:22px;z-index:55;pointer-events:none;animation:fall 2.2s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
 @media(min-width:900px){.tile{width:60px;height:60px;font-size:30px}.key{height:56px}}
+@media(max-width:480px){
+ #app{gap:6px;padding:6px 8px 14px}
+ h1{font-size:24px;margin:0}
+ .sub{font-size:12px;line-height:1.35}
+ .bar{gap:6px;flex-wrap:nowrap}
+ .pill{padding:3px 9px;font-size:13px;white-space:nowrap}
+ #muteBtn{padding:4px 10px}
+ #ticket{padding:5px 12px;font-size:14px}
+ #board{gap:5px}.row{gap:5px}
+ .tile{width:min(12.8vw,50px);height:min(12.8vw,50px);font-size:min(6.5vw,26px);border-radius:10px}
+ #msg{min-height:18px;font-size:14px}
+ #kb{gap:5px}.key{height:46px;font-size:15px}
+ button{padding:8px 14px}
+}
 </style></head><body>
 <div id="app">
  <h1>🧋 Boba Word Bar</h1>
